@@ -49,9 +49,10 @@ CLR = 0.15               # radial clearance of the bores on the rods
 FLANGE_CLR = 0.4         # radial clearance of the flange in the pocket
 WALL = 2.6               # sleeve wall beside the bore
 COLLAR_R = 38.0          # half width of the collar top: the 45 deg side planes start at this edge
-# The rear and the front faces are planes that lean out as they go up (print overhang 16 deg and 11 deg)
+# The rear and the front faces are planes that lean out as they go up (print overhang 7 deg and 11 deg).
+# No part of the holder is behind the rod bends.
 BACK_Y = BEND_Y + 4.0    # rear face at the bed: at the rod top it is 0.9 mm in front of the rod bends
-BACK_TOP_Y = -38.0       # rear face at the collar top
+BACK_TOP_Y = BEND_Y      # rear face at the collar top: directly above the rod bends
 FRONT_Y = TIP_Y + 2.0    # front face at the bed, 2 mm in front of the rod tips
 HORN_Y = 20.0            # front face at the collar top: the pocket wall holds the flange there
 

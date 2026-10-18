@@ -18,8 +18,8 @@ grounds go into the cup.
 ## The holder
 
 - **On the bare rods.** Pull the two rubber paddles off. The holder slides
-  onto the 8 mm rods from the front until it stops at the bends. You need no
-  tools.
+  onto the 8 mm rods from the front until it stops at the bends. No part of
+  the holder is behind the bends. You need no tools.
 - **Centered.** The left bore is round, with a 45 deg point on top. Its weight
   keeps it on the left rod. The right bore is a slot: the rods are 100 mm apart
   at the tips and 97 mm at the bends, and the slot lets the right rod move to
@@ -49,7 +49,7 @@ grounds go into the cup.
 
 | File | Material | On the bed | Mass |
 |---|---|---|---|
-| `stl/print/holder.stl` | PLA | upright, sleeves on the bed (as in the STL) | 31 g |
+| `stl/print/holder.stl` | PLA | upright, sleeves on the bed (as in the STL) | 27 g |
 | `stl/print/fit_test.stl` (optional) | PLA | upright (as in the STL) | 7 g |
 
 0.2 mm layers, 4 walls, 20 % infill, no supports. The masses are estimates

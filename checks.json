@@ -8,11 +8,11 @@
   "tip_in_front_of_outlet": 12.0,
   "rod_angle_deg": 1.91,
   "right_bore_x": [
-   44.38,
-   55.61
+   44.44,
+   55.56
   ]
  },
- "holder_rods_mm3": 0.0,
+ "holder_rods_mm3": 0,
  "holder_cup_mm3": 0,
  "holder_grinder_mm3": 0,
  "cup_grinder_mm3": 0,
@@ -22,14 +22,14 @@
  "cup_slide_out_lifted_rim_below_lip": 1.75,
  "cup_forward_1mm_not_lifted_mm3": 0.794,
  "pocket_depth": 1.2,
- "holder_volume_cm3": 45.02,
- "holder_mass_g_est": 30.7,
- "holder_overhang_mm2": 550.3,
+ "holder_volume_cm3": 40.03,
+ "holder_mass_g_est": 27.3,
+ "holder_overhang_mm2": 531.9,
  "holder_size_mm": [
-  116.4,
-  57.9,
+  116.3,
+  52.9,
   31.9
  ],
- "fit_test_volume_cm3": 10.02,
- "fit_test_overhang_mm2": 181.3
+ "fit_test_volume_cm3": 10.01,
+ "fit_test_overhang_mm2": 179.6
 }
