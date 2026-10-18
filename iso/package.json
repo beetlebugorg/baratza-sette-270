@@ -1,0 +1,8 @@
+{
+  "name": "sette-270-iso",
+  "private": true,
+  "description": "three.js for iso_render.py: line-art renders of the holder and the grinder",
+  "dependencies": {
+    "three": "0.170.0"
+  }
+}

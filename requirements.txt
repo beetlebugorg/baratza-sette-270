@@ -1,0 +1,7 @@
+build123d==0.13.0
+trimesh==5.1.1
+numpy
+pillow
+networkx
+rtree
+manifold3d
