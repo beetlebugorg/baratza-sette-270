@@ -13,8 +13,8 @@ import json
 import math
 import os
 
-from build123d import (Axis, Box, Cylinder, Location, Polyline, Pos, RectangleRounded, Rot, Sphere, Vector, export_step,
-                       export_stl, extrude, fillet, loft, make_face, revolve)
+from build123d import (Axis, Box, Cylinder, Line, Location, Polyline, Pos, Rot, Sphere, Spline, ThreePointArc, Vector, Wire,
+                       export_step, export_stl, extrude, fillet, make_face, revolve)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 STL_PRINT = os.path.join(HERE, "stl", "print")
@@ -48,7 +48,11 @@ POCKET = 1.2             # depth of the flange pocket: the cup lifts this much t
 CLR = 0.15               # radial clearance of the bores on the rods
 FLANGE_CLR = 0.4         # radial clearance of the flange in the pocket
 WALL = 2.6               # sleeve wall beside the bore
-COLLAR_R = 38.0          # half width of the collar top: the 45 deg side planes start at this edge
+COLLAR_R = 37.0          # outer radius of the collar top
+TOP_ROUND = 1.0          # round on the outer top edge of the collar
+CONE_DROP = 6.0          # the 45 deg cone under the collar starts this far below the pocket floor
+SLEEVE_TOP_Z = -25.5     # top of the sleeves: 4 mm above the slot
+SLEEVE_ROUND = 3.0       # round on the outer top edge of the sleeves
 # The rear and the front faces are planes that lean out as they go up (print overhang 7 deg and 11 deg).
 # No part of the holder is behind the rod bends.
 BACK_Y = BEND_Y + 4.0    # rear face at the bed: at the rod top it is 0.9 mm in front of the rod bends
@@ -108,13 +112,6 @@ def teardrop(r, n=48):
     return pts
 
 
-def arch(x0, x1, z0, z1, n=24):
-    """A rectangle in (x, z) with a half-round top."""
-    r = (x1 - x0) / 2
-    return [(x0, z0), (x1, z0)] + [(x0 + r + r * math.cos(math.radians(180 * k / n)), z1 - r + r * math.sin(math.radians(180 * k / n)))
-                                   for k in range(n + 1)]
-
-
 def rounded_rect(x0, x1, z0, z1, r, n=10):
     """A rectangle in (x, z) with its two top corners rounded to r."""
     pts = [(x0, z0), (x1, z0)]
@@ -167,51 +164,59 @@ def slot_span():
 
 
 def sleeve_geom():
-    """The two sleeves have the same outer shape: a half-round top over straight sides. The side planes of the
-    holder (45 deg, from the collar top edge) touch the half-round top: the arch center height follows from that."""
+    """The X span of the two sleeves: the bores and a wall on each side."""
     lo, hi = slot_span()
-    in_x, out_x = lo - BORE_R - WALL, hi + BORE_R + WALL
-    r = (out_x - in_x) / 2
-    xc = (in_x + out_x) / 2
-    k = COLLAR_R + SEAT_TOP_Z                    # the side planes: |x| + z = k
-    zc = k - xc - r * math.sqrt(2)
-    return dict(lo=lo, hi=hi, in_x=in_x, out_x=out_x, r=r, xc=xc, zc=zc, top=zc + r, k=k, z_touch=zc + r / math.sqrt(2))
+    return dict(lo=lo, hi=hi, in_x=lo - BORE_R - WALL, out_x=hi + BORE_R + WALL)
+
+
+def sleeve(side, in_x, out_x, y0, y1, n=10):
+    """One sleeve along Y: a rectangle in (x, z) with the outer top edge rounded."""
+    pts = [(in_x, BED_Z), (out_x, BED_Z)]
+    for k in range(n + 1):
+        p = math.radians(90 * k / n)
+        pts.append((out_x - SLEEVE_ROUND + SLEEVE_ROUND * math.cos(p), SLEEVE_TOP_Z - SLEEVE_ROUND + SLEEVE_ROUND * math.sin(p)))
+    pts.append((in_x, SLEEVE_TOP_Z))
+    return prism_xz([(side * x, z) for x, z in pts], y0, y1)
+
+
+def outer_form(out_x, n=12):
+    """The collar and the flare, turned about the cup axis. The flare is a concave curve (a quarter ellipse) from
+    the collar edge down and out to the sleeve tops: vertical at the collar, horizontal at the sleeve tops."""
+    land_r = out_x - SLEEVE_ROUND
+    zc = SEAT_TOP_Z - TOP_ROUND
+    a, b = land_r - COLLAR_R, zc - SLEEVE_TOP_Z
+    curve = [(land_r - a * math.cos(math.radians(p)), 0, zc - b * math.sin(math.radians(p))) for p in
+             (90 - 90 * k / n for k in range(n + 1))]
+    t = TOP_ROUND * (1 - 1 / math.sqrt(2))
+    edges = [Line((0, 0, BED_Z), (land_r, 0, BED_Z)),
+             Line((land_r, 0, BED_Z), (land_r, 0, SLEEVE_TOP_Z)),
+             Spline(*curve, tangents=[(-1, 0, 0), (0, 0, 1)]),
+             ThreePointArc((COLLAR_R, 0, zc), (COLLAR_R - t, 0, SEAT_TOP_Z - t), (COLLAR_R - TOP_ROUND, 0, SEAT_TOP_Z)),
+             Line((COLLAR_R - TOP_ROUND, 0, SEAT_TOP_Z), (0, 0, SEAT_TOP_Z)),
+             Line((0, 0, SEAT_TOP_Z), (0, 0, BED_Z))]
+    return revolve(make_face(Wire(edges)), Axis.Z, 360)
 
 
 def holder():
     g = sleeve_geom()
-    lo, hi, in_x, out_x, xc = g["lo"], g["hi"], g["in_x"], g["out_x"], g["xc"]
-    r_in = COLLAR_IN
+    lo, hi, in_x, out_x = g["lo"], g["hi"], g["in_x"], g["out_x"]
 
-    # Outer form: a loft of two rounded rectangles, 45 deg on every side. The sides are planes from the collar
-    # top edge to the sleeve tops; the rear corners turn about (+-corner, -corner).
-    corner = COLLAR_R - 9.0
-    y_front = 60.0
-    d = SEAT_TOP_Z - BED_Z + 1.0
-    tops = []
-    for dz in (0.0, d):
-        w, y0, y1 = COLLAR_R + dz, -(COLLAR_R + dz), y_front + dz
-        tops.append(Pos(0, (y0 + y1) / 2, SEAT_TOP_Z - dz) * RectangleRounded(2 * w, y1 - y0, COLLAR_R - corner + dz))
-    form = loft(tops)
-    upper = form & Pos(0, 0, (g["z_touch"] + 50) / 2) * Box(300, 300, 50 - g["z_touch"])
-    lower = form & Pos(0, 0, (g["z_touch"] + BED_Z - 5) / 2) * Box(2 * xc, 300, g["z_touch"] - BED_Z + 5)
-    body = upper + lower
-
-    # Inside: a 45 deg cone from the collar bore, 1 mm under the pocket floor, down and out to the bed
-    z_cone = FLANGE_BOT_Z - 1.0
-    deep = z_cone - BED_Z + 6
-    body = body - revolve_rz([(0, z_cone), (r_in, z_cone), (r_in + deep, z_cone - deep), (0, z_cone - deep)])
-
-    # Sleeves: the same outer shape on both sides
+    # Outer form: the collar on a concave flare, turned about the cup axis, and the two sleeves under it
+    body = outer_form(out_x)
     for side in (-1, 1):
-        xs = sorted((side * in_x, side * out_x))
-        body = body + prism_xz(arch(xs[0], xs[1], BED_Z, g["top"]), BACK_Y - 10, FRONT_Y + 10)
+        body = body + sleeve(side, in_x, out_x, BACK_Y - 10, FRONT_Y + 10)
+
+    # Inside: a 45 deg cone from the collar bore down and out, between the sleeves
+    z_cone = FLANGE_BOT_Z - CONE_DROP
+    deep = z_cone - BED_Z + 6
+    cone = revolve_rz([(0, z_cone), (COLLAR_IN, z_cone), (COLLAR_IN + deep, z_cone - deep), (0, z_cone - deep)])
+    body = body - (cone & Pos(0, 0, -50) * Box(2 * in_x, 300, 200))
 
     # Flange pocket
     body = body - Pos(0, 0, FLANGE_BOT_Z + 10) * Cylinder(POCKET_R, 20)
 
     # Keep: the leaning front and rear faces, and the bed
-    keep = prism_yz([(BACK_Y, BED_Z), (FRONT_Y, BED_Z), (face_y(20)[1], 20), (face_y(20)[0], 20)], -out_x, out_x)
+    keep = prism_yz([(BACK_Y, BED_Z), (FRONT_Y, BED_Z), (face_y(20)[1], 20), (face_y(20)[0], 20)], -out_x - 1, out_x + 1)
     body = body & keep
 
     # Front opening for the cup body, and the collar bore
@@ -243,8 +248,7 @@ def fit_test():
     lo, hi, in_x, out_x = g["lo"], g["hi"], g["in_x"], g["out_x"]
     body = None
     for side in (-1, 1):
-        xs = sorted((side * in_x, side * out_x))
-        s = prism_xz(arch(xs[0], xs[1], BED_Z, g["top"]), BACK_Y, BACK_Y + 16)
+        s = sleeve(side, in_x, out_x, BACK_Y, BACK_Y + 16)
         body = s if body is None else body + s
     body = body + Pos(0, BACK_Y + 5, BED_Z + 2) * Box(2 * in_x + 2, 10, 4)
     # An arm from the bar to the outlet axis, and a post up to the cup rim height
@@ -349,7 +353,7 @@ def grinder():
 # --------------------------------------------------------------------------
 def overhang_area(shape, bed_z, limit_deg=47.0):
     """Area of the faces that point down more than limit_deg from vertical, except the faces on the bed.
-    47 deg: the 45 deg faces of the skirt tessellate to 44 to 46 deg."""
+    47 deg: the 45 deg faces of the cone tessellate to 44 to 46 deg."""
     import numpy as np
     m = mesh_of(shape)
     n = m.face_normals
@@ -424,7 +428,7 @@ def main():
     gr = grinder()
 
     # In place (model frame)
-    export_stl(h, os.path.join(STL_MODELS, "holder.stl"), tolerance=0.02, angular_tolerance=0.15)
+    export_stl(h, os.path.join(STL_MODELS, "holder.stl"), tolerance=0.01, angular_tolerance=0.05)
     export_stl(ft, os.path.join(STL_MODELS, "fit_test.stl"), tolerance=0.02, angular_tolerance=0.15)
     export_stl(cup_s, os.path.join(STL_MODELS, "cup.stl"), tolerance=0.05, angular_tolerance=0.2)
     export_stl(rods[0] + rods[1], os.path.join(STL_MODELS, "rods.stl"), tolerance=0.05, angular_tolerance=0.2)

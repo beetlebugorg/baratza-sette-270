@@ -29,9 +29,11 @@ grounds go into the cup.
   you lift its front.
 - **Any cup height.** The cup hangs from its flange. The 77 mm tall
   cup and the 70 mm cup both fit.
-- **No supports.** The holder prints upright on its two sleeves. Its sides are
-  flat 45 deg planes from the collar top to the sleeve tops, and the inside is
-  a 45 deg cone. The only bridge is the 11 mm flat top of the right slot.
+- **Slim form.** A thin collar holds the cup. Under the collar, a smooth
+  concave flare goes down and out to the two sleeves on the rods.
+- **No supports.** The holder prints upright on its two sleeves. All the
+  outer faces point up. The inside is a 45 deg cone. The only bridge is the
+  11 mm flat top of the right slot.
 - **Checked in the model.** `holder.py` checks the holder against the rods, the
   cup and the grinder model, as the holder slides on and as the cup slides out.
   The results are in [`checks.json`](checks.json).
@@ -49,7 +51,7 @@ grounds go into the cup.
 
 | File | Material | On the bed | Mass |
 |---|---|---|---|
-| `stl/print/holder.stl` | PLA | upright, sleeves on the bed (as in the STL) | 27 g |
+| `stl/print/holder.stl` | PLA | upright, sleeves on the bed (as in the STL) | 24 g |
 | `stl/print/fit_test.stl` (optional) | PLA | upright (as in the STL) | 7 g |
 
 0.2 mm layers, 4 walls, 20 % infill, no supports. The masses are estimates

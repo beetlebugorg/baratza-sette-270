@@ -22,14 +22,14 @@
  "cup_slide_out_lifted_rim_below_lip": 1.75,
  "cup_forward_1mm_not_lifted_mm3": 0.794,
  "pocket_depth": 1.2,
- "holder_volume_cm3": 40.03,
- "holder_mass_g_est": 27.3,
- "holder_overhang_mm2": 531.9,
+ "holder_volume_cm3": 35.0,
+ "holder_mass_g_est": 23.9,
+ "holder_overhang_mm2": 522.8,
  "holder_size_mm": [
   116.3,
   52.9,
   31.9
  ],
- "fit_test_volume_cm3": 10.01,
+ "fit_test_volume_cm3": 10.44,
  "fit_test_overhang_mm2": 179.6
 }
